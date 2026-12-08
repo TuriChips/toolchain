@@ -33,6 +33,18 @@ jobs:
       - run: ONLY=openroad .toolchain/scripts/install_layout_tools.sh
         if: steps.openroad.outputs.cache-hit != 'true'
       - run: echo "$HOME/tools/mm/root/envs/openroad/bin" >> "$GITHUB_PATH"
+      # Optional per-chip Python deps (e.g. NumPy oracle, chip-systolic AT4). The openroad env's
+      # python3 is 3.7, too old for NumPy 1.26. Set up 3.11 AFTER the openroad PATH line so it wins.
+      - id: pyreq
+        run: '[ -f requirements-ci.txt ] && echo "use=true" >> "$GITHUB_OUTPUT" || true'
+      - if: steps.pyreq.outputs.use == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - if: steps.pyreq.outputs.use == 'true'
+        run: python3 -m pip install -r requirements-ci.txt
       # MAME for chip acceptance tests (chip-4004 acc3): only if the chip ships fetch_mame.sh.
       # Cached on the Ubuntu package version; the script is a no-op on a cache hit.
       - id: mame
